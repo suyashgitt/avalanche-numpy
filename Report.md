@@ -1,35 +1,37 @@
-# Avalanche | Experiment report
+# Avalanche | How close did NumPy get to PyTorch?
 
-**Both models cleared their targets.** The MLP made 178 errors on 10,000 handwritten digits. The CNN made 862 errors on 10,000 clothing images. Both were trained from random initialization using the same NumPy engine.
+**Accuracy matched on all 20,000 predictions using identical weights.** On the recorded CPU run, Avalanche took **19.7% less time** than PyTorch for the MLP gradient check and **17.8% more time** for the CNN check.
 
-## Experimental design
-
-For each dataset, the first 55,000 training images supplied updates. The last 5,000 supplied validation scores. The earliest epoch with maximum validation accuracy was selected before scoring the official test split. Both runs used seed 42, batches of up to 128, input scaling (pixel / 255 − 0.3) × 3, He initialization, 25% hidden dropout and Adam. Learning rates were 0.001 for epochs 1–6, 0.00035 for 7–10 and 0.00012 for 11–14.
-
-| Model | Parameters | Best epoch | Validation | Test | Sum of epoch times |
+| Test set | Avalanche accuracy | PyTorch accuracy¹ | Accuracy gap | Avalanche time² | PyTorch time² |
 |---|---:|---:|---:|---:|---:|
-| 784 → 256 ReLU → 10 | 203,530 | 12 | 98.66% | 98.22% | 20.58 s |
-| 12 filters → pool → ReLU → 128 ReLU → 10 | 261,122 | 13 | 92.00% | 91.38% | 177.30 s |
+| MNIST · MLP | 98.22% | 98.22% | 0.00 pp | 2.52 ms | 3.14 ms |
+| Fashion-MNIST · CNN | 91.38% | 91.38% | 0.00 pp | 22.40 ms | 19.01 ms |
 
-Epoch times include validation and exclude downloads, checkpoint writes and final testing. The two runs overlapped on a shared CPU. Training accuracy uses dropout and changing weights, so it can fall below validation accuracy. See [digit logs](mnist.csv), [clothing logs](fashion.csv) and [curves](curves.png).
+¹ Avalanche trained both models from scratch. The project restricts PyTorch to gradient checks, so the reference graph used the same saved weights with dropout disabled. The accuracy gap in percentage points measures agreement on the official test sets. Independent PyTorch training accuracy and end-to-end training speed were outside this comparison.
 
-## How close was PyTorch?
+² Median CPU time per 100 images, including input conversion, forward pass, loss, backward pass and output conversion. Each model had five warm-up passes per implementation followed by 100 paired batches in alternating order. Comparisons and optimizer updates were excluded. Percent differences use the [unrounded timings](gradients.txt) relative to PyTorch. Shared CPU load can change the numbers.
 
-The brief restricts PyTorch to gradient checking. The reference graph therefore uses the same frozen NumPy weights, with dropout disabled. The table reports predictions observed during these checks and the time to compute gradients. Independent PyTorch training accuracy and training speed remain unmeasured.
+## Why the results differ
 
-| Gradient check | NumPy / PyTorch accuracy | Largest absolute parameter gradient difference | NumPy / PyTorch median |
-|---|---:|---:|---:|
-| MNIST | 98.22% / 98.22% | 2.38 × 10⁻⁷ | 2.52 / 3.14 ms |
-| Fashion-MNIST | 91.38% / 91.38% | 1.49 × 10⁻⁶ | 22.40 / 19.01 ms |
+Both models rely on matrix multiplication. The CNN also packs each image into 676 overlapping patches of nine pixels each. That intermediate array adds memory traffic. Profiling patch extraction separately would help establish how much it contributes to the CNN timing gap.
 
-Prediction disagreements were zero across 20,000 examples. Each check used 5 warmups and 100 batches of 100 test images, alternating execution order. Timing includes input conversion, forward pass, loss, backward and output conversion. It excludes comparisons and optimizer updates. The checker requests one OpenBLAS thread and one PyTorch CPU thread. Environment was Python 3.12, NumPy 2.3.5, PyTorch 2.16.0+cpu and AMD EPYC 9V74. These are single-run measurements on shared hardware.
+Every parameter gradient passed the numerical comparison. The largest absolute differences were **2.38 × 10⁻⁷** for MNIST and **1.49 × 10⁻⁶** for Fashion-MNIST. The [checker](check_gradients.py) used absolute tolerance 0.00002 and relative tolerance 0.0001.
 
-The MLP check took about 20% less time in NumPy. The CNN check took about 18% longer. Each 28×28 image produces 676 overlapping windows. Packing those windows creates a 676 × 9 matrix per image and adds memory traffic. A useful next experiment would profile patch packing separately from matrix multiplication.
+## Training and errors
 
-## Error analysis
+Both NumPy runs used seed 42, Adam, batches of up to 128, 25% hidden dropout and 14 epochs. For each dataset, 55,000 images supplied training updates and 5,000 selected the best checkpoint. Each official test set contained 10,000 images.
 
-The [digit matrix](mnist_confusion.csv) shows 11 fours classified as nines. Test image 740 received 54.9% for nine and 45.0% for four. In the [clothing matrix](fashion_confusion.csv), T-shirt/top and shirt accounted for 201 mistakes in the two directions, or 23.3% of all CNN errors. A follow-up experiment could test a second convolution block on the validation split to see whether larger spatial patterns help. Matrix rows are true classes and columns are predictions in dataset index order.
+| Model | Parameters | Selected epoch | Validation | Test correct | Target |
+|---|---:|---:|---:|---:|---:|
+| [MLP](mnist.csv) | 203,530 | 12 | 98.66% | 9,822 | 97% |
+| [CNN](fashion.csv) | 261,122 | 13 | 92.00% | 9,138 | 90% |
 
-## Bonus and verification
+The [digit model](mnist_confusion.csv) classified 11 fours as nines. In the [clothing model](fashion_confusion.csv), confusion between shirts and T-shirts accounted for 201 of 862 errors (23.3%). A useful next experiment would test whether a second convolution block reduces these errors on validation images.
 
-The standalone attention layer computes softmax(QKᵀ / √d)V. It reuses batched multiplication, transposition and broadcast reduction. Central finite differences checked all 24 input components in a small example. The separate PyTorch check compared the input and six parameter gradients, with maximum absolute difference 2.37 × 10⁻⁸. Other tests cover shared branches, accumulation, broadcast reduction, overlapping windows, pooling ties, extreme logits, optimizer updates and upstream gradient requirements.
+![Training loss and accuracy curves for both models](curves.png)
+
+## Reproduce the comparison
+
+Run `python -m unittest -v` for the eight NumPy tests, `python demo.py` to verify both confusion matrices and `python check_gradients.py` with CPU PyTorch installed to repeat the comparison. The checker also verifies the bonus self-attention layer and max-pooling tie handling.
+
+Recorded environment · AMD EPYC 9V74 · Python 3.12 · NumPy 2.3.5 · PyTorch 2.16.0+cpu · one thread requested for OpenBLAS and PyTorch.
