@@ -1,0 +1,5 @@
+NumPy 2.3.5 Torch 2.16.0+cpu
+Attention max error 2.3724042445827376e-08
+Pool tie max error 0.0
+mnist [9822, 9822] prediction disagreements 0 max abs grad error 2.3841858e-07 median ms [2.5232805 3.1439675]
+fashion [9138, 9138] prediction disagreements 0 max abs grad error 1.4901161e-06 median ms [22.398662  19.0107065]

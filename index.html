@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avalanche · Digit lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091a2a;color:#f6fbff;font:17px system-ui}main{max-width:910px;margin:7vh auto;padding:22px}header,footer{color:#6ae9d2;font:14px monospace;letter-spacing:2px}h1{font-size:clamp(38px,6vw,66px);letter-spacing:-.05em;margin:24px 0 0}p{color:#b6c7db;line-height:1.55}section{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin:32px 0}canvas{display:block;background:#020812;width:100%;aspect-ratio:1;touch-action:none;border-radius:16px;outline:1px solid #34465b;cursor:crosshair}button{background:#63e3ca;border:none;padding:12px 22px;border-radius:8px;font:bold 16px system-ui;cursor:pointer;margin-top:16px}aside{padding:24px;background:#12283e;border-radius:16px}h2{margin-top:0;font-size:25px}.row{display:flex;align-items:center;gap:12px;margin:11px 0;font:16px monospace}.track{flex:1;background:#243e55;border-radius:10px;overflow:hidden}i{display:block;height:10px;background:#63e3ca;transition:width .2s}output{width:65px;text-align:right}footer{font-size:12px;line-height:1.8}@media(max-width:690px){section{grid-template-columns:1fr}main{margin:0}}
+</style>
+<main><header>AVALANCHE &nbsp; / &nbsp; DIGIT LAB</header><h1>What did you write?</h1>
+<p>Draw one digit in the dark square. Leave a little space around it. Lift your pen to run the trained MLP locally.</p>
+<section><div><canvas width="420" height="420" aria-label="Draw a digit here"></canvas><button>Clear drawing</button></div><aside><h2 aria-live="polite">Waiting for a digit</h2><div id="scores"></div><p>Bars show softmax scores. Try turning a 3 into an 8 and watch the scores change.</p></aside></section>
+<footer>NUMPY · 203,530 PARAMETERS · 98.22% ON MNIST TEST IMAGES</footer></main>
+<script>
+const c=document.querySelector('canvas'),g=c.getContext('2d'),small=document.createElement('canvas'),title=document.querySelector('h2');
+small.width=small.height=28;const s=small.getContext('2d');let painting=false,version=0;
+g.lineCap=g.lineJoin='round';g.lineWidth=32;g.strokeStyle='white';
+function render(p){document.querySelector('#scores').innerHTML=p.map((v,k)=>'<div class="row">'+k+'<div class="track"><i style="width:'+v*100+'%"></i></div><output>'+(100*v).toFixed(1)+'%</output></div>').join('')}
+function clear(){version++;g.clearRect(0,0,420,420);render(Array(10).fill(0));title.textContent='Waiting for a digit'}
+document.querySelector('button').onclick=clear;clear();
+function point(e){let r=c.getBoundingClientRect();return [(e.clientX-r.left)*420/r.width,(e.clientY-r.top)*420/r.height]}
+c.onpointerdown=e=>{version++;painting=true;c.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...point(e))};
+c.onpointermove=e=>{if(painting){g.lineTo(...point(e));g.stroke()}};
+c.onpointercancel=()=>painting=false;
+c.onpointerup=async e=>{if(!painting)return;painting=false;g.lineTo(...point(e));g.stroke();let id=version;
+s.clearRect(0,0,28,28);s.imageSmoothingQuality='high';s.drawImage(c,0,0,28,28);
+let pixels=s.getImageData(0,0,28,28).data.filter((_,i)=>i%4===3);
+try{let p=await (await fetch('/predict',{method:'POST',body:pixels})).json();if(id!==version)return;render(p);title.textContent='Top prediction · '+p.indexOf(Math.max(...p))}catch{title.textContent='Restart playground.py'}};
+</script></html>
