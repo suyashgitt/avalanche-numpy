@@ -1,6 +1,6 @@
 # Avalanche · What happens inside loss.backward()?
 
-A small reverse-mode differentiation engine and two image classifiers built with NumPy. Start with [the five-minute captioned demo](Avalanche.mp4), read the [experiment report](Report.md), or draw a digit locally.
+A small reverse-mode differentiation engine and two image classifiers built with NumPy. Start with [the five-minute narrated demo](Avalanche.mp4), read the [experiment report](Report.md), or draw a digit locally.
 
 | Official test split | Model | Target | Correct / 10,000 | Accuracy |
 |---|---|---:|---:|---:|
@@ -50,6 +50,6 @@ The two paths through a contribute (1 + 3) × 6. The direct path adds 9. The eng
 - [train.py](train.py) contains dataset loading, model definitions, dropout, checkpoint selection and evaluation.
 - [test_engine.py](test_engine.py) runs eight independent tests with NumPy. [tests.log](tests.log) records a run.
 - [check_gradients.py](check_gradients.py) is the only file importing PyTorch. Install CPU PyTorch separately and run `python check_gradients.py` to repeat the optional checks. [Recorded results](gradients.txt).
-- [Walkthrough.md](Walkthrough.md) has time-coded notes for the silent video.
+- [Walkthrough.md](Walkthrough.md) has time-coded notes for the narrated video.
 
 The library uses NHWC images, square valid stride-one kernels, fixed 2×2 pooling, and matrix or batched matrix products. Training uses float32. Self-attention is a separately tested layer. No GPU or CIFAR-10 result is claimed.

@@ -40,15 +40,15 @@ The MLP has 203,530 trainable numbers. Each hidden unit can combine information 
 
 Loss fell from 0.347 to 0.032. The best validation accuracy was 98.66%. The checkpoint got 9,822 test digits right.
 
-## 02:30  A four that looks like a nine
+## 02:32  A four that looks like a nine
 
 The top two scores are close. This is one of eleven test fours predicted as nines. The image comes from test index 740.
 
-## 02:45  Preserving spatial structure
+## 02:43  Preserving spatial structure
 
 Twelve learned filters scan local patches. Each filter reuses the same nine weights across the entire image.
 
-## 03:00  Turning patches into rows
+## 03:01  Turning patches into rows
 
 The im2col operation packs windows into a matrix. NumPy can now compute every filter response with one matrix multiplication.
 
@@ -56,11 +56,11 @@ The im2col operation packs windows into a matrix. NumPy can now compute every fi
 
 Only the winning location receives the gradient. During convolution backward, overlapping patches add their contributions.
 
-## 03:30  Fashion-MNIST  ·  epoch 13 selected
+## 03:29  Fashion-MNIST  ·  epoch 13 selected
 
 The best validation score was 92%. On the test split, 9,138 classifications were correct, clearing the target by 138 images.
 
-## 03:45  Where the CNN struggles
+## 03:44  Where the CNN struggles
 
 The model confused T-shirts with shirts 105 times and made the reverse mistake 96 times. Together they explain 201 of 862 errors.
 
@@ -68,14 +68,14 @@ The model confused T-shirts with shirts 105 times and made the reverse mistake 9
 
 The separate PyTorch checker uses the saved weights. Both implementations agreed on every predicted class during gradient checks.
 
-## 04:15  How long does one check take?
+## 04:14  How long does one check take?
 
 These CPU timings cover forward and backward together. Packing convolution patches costs memory. The CNN took longer than PyTorch here.
 
-## 04:30  Attention uses the same engine
+## 04:29  Attention uses the same engine
 
 Each token mixes information from other tokens. Finite differences and PyTorch both check this standalone layer. It was separate from image training.
 
-## 04:45  Verify the results yourself
+## 04:44  Verify the results yourself
 
 The demo reloads both checkpoints and checks all 200 confusion matrix cells. Fresh training writes to runs so the submitted results stay intact.
